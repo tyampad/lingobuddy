@@ -1,32 +1,10 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
 .venv/
-venv/
-dist/
-build/
-*.egg-info/
 .pytest_cache/
 .ruff_cache/
-
-# Local secrets & runtime state
 .env
-.env.local
-*.db
-*.sqlite
-*.sqlite3
-data/runtime/
+data/
 .adk/
-
-# Terraform
-terraform/.terraform/
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/*.tfvars
-!terraform/terraform.tfvars.example
-
-# OS / IDE
+*.db
 .DS_Store
-.vscode/
-.idea/
