@@ -1,0 +1,7 @@
+# Copy to terraform.tfvars (gitignored) and substitute your GCP project values.
+project_id            = "your-gcp-project-id"
+region                = "us-central1"
+vertex_model_location = "global"
+container_image       = "us-central1-docker.pkg.dev/your-gcp-project-id/lingobuddy/lingobuddy:latest"
+fast_model            = "gemini-3.5-flash-lite"
+story_model           = "gemini-3.8-flash"

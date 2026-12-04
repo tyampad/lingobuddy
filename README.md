@@ -19,6 +19,10 @@ lingobuddy/
 │       ├── lingobuddy_golden.evalset.json # ADK golden dataset for regression evaluation
 │       ├── test_config.json               # ADK evaluation metric thresholds
 │       └── test_eval_suite.py             # Offline + live ADK AgentEvaluator harness
+├── terraform/
+│   ├── main.tf                            # GCP APIs, IAM service account, Artifact Registry, Cloud Run
+│   ├── variables.tf                       # Region, Vertex global endpoint, and model variables
+│   └── terraform.tfvars.example
 ├── .env.example
 └── pyproject.toml
 ```
@@ -70,3 +74,26 @@ adk eval lingobuddy tests/eval/lingobuddy_golden.evalset.json \
   --config_file_path tests/eval/test_config.json \
   --print_detailed_results
 ```
+
+## Deploy to Google Cloud (Terraform and ADK CLI)
+
+1. Provision required Google Cloud APIs, a least-privilege service account, Artifact Registry, and Cloud Run with Terraform:
+
+   ```bash
+   cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+   # Update project_id in terraform/terraform.tfvars
+   terraform -chdir=terraform init
+   terraform -chdir=terraform plan
+   terraform -chdir=terraform apply
+   ```
+
+2. Deploy directly with the ADK CLI (`adk deploy cloud_run`):
+
+   ```bash
+   adk deploy cloud_run \
+     --project="$GOOGLE_CLOUD_PROJECT" \
+     --region="us-central1" \
+     --service_name=lingobuddy \
+     --with_ui \
+     lingobuddy
+   ```
