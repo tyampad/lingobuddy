@@ -14,7 +14,11 @@ lingobuddy/
 │   ├── observability.py  # Structured JSON logs, Intent/Outcome, OpenTelemetry spans, PII redaction
 │   └── tools.py          # 4 Japanese vocab, XP, interest, and parent-approval tools (SQLite)
 ├── tests/
-│   └── test_lingobuddy.py # Offline unit tests (tools, routing, tracing, PII scrubbing)
+│   ├── test_lingobuddy.py # Offline unit tests (tools, routing, tracing, PII scrubbing)
+│   └── eval/
+│       ├── lingobuddy_golden.evalset.json # ADK golden dataset for regression evaluation
+│       ├── test_config.json               # ADK evaluation metric thresholds
+│       └── test_eval_suite.py             # Offline + live ADK AgentEvaluator harness
 ├── .env.example
 └── pyproject.toml
 ```
@@ -54,9 +58,15 @@ lingobuddy/
 - *"I said 'arigatou' to Chef Tanuki! Record my practice."*
 - *"Can I spend 20 XP stars on an extra bedtime story?"* (Triggers ADK parent confirmation.)
 
-## Run tests and linting
+## Run tests, linting, and golden evaluations
 
 ```bash
+# Lint + offline unit tests + golden dataset regression checks
 ruff check lingobuddy tests
 pytest
+
+# Live LLM regression evaluation via ADK CLI (uses Vertex AI / Gemini credentials)
+adk eval lingobuddy tests/eval/lingobuddy_golden.evalset.json \
+  --config_file_path tests/eval/test_config.json \
+  --print_detailed_results
 ```
