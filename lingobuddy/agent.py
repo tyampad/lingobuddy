@@ -9,6 +9,11 @@ from google.adk.agents import LlmAgent
 from google.adk.apps import App
 from google.adk.apps.app import EventsCompactionConfig, ResumabilityConfig
 
+from lingobuddy.observability import (
+    ObservabilityPlugin,
+    configure_json_logging,
+    configure_tracing,
+)
 from lingobuddy.tools import (
     get_japanese_vocab,
     record_word_practice,
@@ -52,7 +57,9 @@ Rules:
 
 
 def build_app() -> App:
-    """Create the LingoBuddy ADK App with a 2-agent setup (fast coordinator + story guide)."""
+    """Create the LingoBuddy ADK App with a 2-agent setup and full observability."""
+    configure_json_logging()
+    configure_tracing()
     fast_model = os.environ.get("LINGOBUDDY_FAST_MODEL", FAST_MODEL)
     story_model = os.environ.get("LINGOBUDDY_STORY_MODEL", STORY_MODEL)
 
@@ -80,6 +87,7 @@ def build_app() -> App:
     return App(
         name="lingobuddy",
         root_agent=coordinator,
+        plugins=[ObservabilityPlugin()],
         events_compaction_config=EventsCompactionConfig(
             compaction_interval=6,
             overlap_size=1,

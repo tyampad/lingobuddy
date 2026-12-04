@@ -11,9 +11,10 @@ lingobuddy/
 ├── lingobuddy/
 │   ├── __init__.py       # Exports app and root_agent for ADK
 │   ├── agent.py          # Coordinator (3.5 Flash-Lite) + Story Guide (3.8 Flash)
+│   ├── observability.py  # Structured JSON logs, Intent/Outcome, OpenTelemetry spans, PII redaction
 │   └── tools.py          # 4 Japanese vocab, XP, interest, and parent-approval tools (SQLite)
 ├── tests/
-│   └── test_lingobuddy.py # Offline unit tests
+│   └── test_lingobuddy.py # Offline unit tests (tools, routing, tracing, PII scrubbing)
 ├── .env.example
 └── pyproject.toml
 ```

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 import sqlite3
@@ -9,6 +10,10 @@ from pathlib import Path
 from typing import Any
 
 from google.adk.tools.tool_context import ToolContext
+
+from lingobuddy.observability import redact_pii
+
+logger = logging.getLogger("lingobuddy.tools")
 
 STARTER_DECK: list[tuple[str, str, str, str]] = [
     # (level, hiragana_katakana, romaji, english)
@@ -25,11 +30,6 @@ STARTER_DECK: list[tuple[str, str, str, str]] = [
     ("explorer", "おいしい", "oishii", "delicious"),
     ("explorer", "がんばって", "ganbatte", "do your best"),
 ]
-
-_PII_PATTERN = re.compile(
-    r"[\w.+-]+@[\w-]+\.[\w.-]+|\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b|\belementary school\b",
-    re.IGNORECASE,
-)
 
 
 def _connect() -> sqlite3.Connection:
@@ -147,30 +147,52 @@ def record_word_practice(romaji: str, got_it_right: bool) -> dict[str, Any]:
 
 
 def save_kid_interest(interest: str) -> dict[str, Any]:
-    """Save a kid's favorite topic so future Japanese stories weave it in.
+    """Save a kid's favorite topic to SQLite after scrubbing any sensitive PII.
 
     Args:
         interest: Short safe topic such as 'dinosaurs', 'space rockets', 'ramen', or 'cats'.
 
     Returns:
-        Confirmation with the saved interest list, or a safety refusal if personal info is detected.
+        Confirmation with the scrubbed interest list, or a refusal if input was purely PII.
     """
     cleaned = interest.strip()
     if not cleaned:
         return {"status": "error", "message": "Please share a favorite topic like 'cats' or 'space'."}
-    if _PII_PATTERN.search(cleaned):
+
+    scrubbed, redacted_types = redact_pii(cleaned)
+    remaining = re.sub(r"\[REDACTED_[A-Z_]+\]", "", scrubbed).strip(" .,!?")
+    if redacted_types and not remaining:
+        logger.warning(
+            "Blocked PII-only memory write",
+            extra={"event_type": "memory_pii_blocked", "redacted_types": redacted_types},
+        )
         return {
             "status": "blocked",
+            "redacted_types": redacted_types,
             "message": "For kid safety, please keep personal info (emails, phone numbers, schools) private.",
         }
 
     with _connect() as conn:
-        conn.execute("INSERT OR IGNORE INTO interests (topic) VALUES (?)", (cleaned[:60],))
+        conn.execute("INSERT OR IGNORE INTO interests (topic) VALUES (?)", (scrubbed[:80],))
         conn.commit()
         topics = [
             r["topic"] for r in conn.execute("SELECT topic FROM interests ORDER BY topic").fetchall()
         ]
-    return {"status": "ok", "saved": cleaned[:60], "interests": topics}
+
+    logger.info(
+        "Persisted kid interest memory",
+        extra={
+            "event_type": "memory_saved",
+            "pii_redacted": bool(redacted_types),
+            "redacted_types": redacted_types,
+        },
+    )
+    return {
+        "status": "ok",
+        "saved": scrubbed[:80],
+        "pii_redacted": bool(redacted_types),
+        "interests": topics,
+    }
 
 
 def redeem_star_reward(
